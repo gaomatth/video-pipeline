@@ -25,24 +25,27 @@ func main() {
 	}
 
 	log.Println("Initializing distributed pipeline components...")
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+	startupCtx, startupCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer startupCancel()
 	// 2. Initialize Infrastructure Layer First
 	// This ensures our RabbitMQ queues are established before events happen
-	rabbitClient, err := queue.NewRabbitMQClient(ctx, rabbitURL)
+	rabbitClient, err := queue.NewRabbitMQClient(startupCtx, rabbitURL)
 	if err != nil {
-		log.Fatalf("Failed to initialize RabbitMQ connection client: %v", err)
+		log.Printf("Failed to initialize RabbitMQ connection client: %v", err)
 	}
-	defer func(rabbitClient *queue.Publisher, ctx context.Context) {
-		err := rabbitClient.Close(ctx)
-		if err != nil {
 
+	defer func() {
+		closeCtx, closeCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer closeCancel()
+		err := rabbitClient.Close(closeCtx)
+		if err != nil {
+			log.Printf("error on rabbit client close")
 		}
-	}(rabbitClient, ctx) // Safe network socket cleanup on exit
+	}() // Safe network socket cleanup on exit
 
 	// 3. Initialize Gateway / Interface Layer
 	// We inject the running rabbitClient straight into the bot configuration constructor
-	bot, err := discord.NewBot(token)
+	bot, err := discord.NewBot(token, rabbitClient)
 	if err != nil {
 		log.Fatalf("Failed to initialize Discord bot controller: %v", err)
 	}

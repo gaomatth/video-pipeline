@@ -10,18 +10,19 @@ import (
 
 type Bot struct {
 	session   *discordgo.Session
-	publisher queue.Publisher
+	publisher *queue.Publisher
 }
 
 // NewBot acts as a constructor, configuring the isolated session state
-func NewBot(token string) (*Bot, error) {
+func NewBot(token string, publisher *queue.Publisher) (*Bot, error) {
 	// Discord tokens must be prefixed with "Bot " when authenticating via WebSockets
 	dg, err := discordgo.New("Bot " + token)
 	if err != nil {
 		return nil, fmt.Errorf("error creating discord session: %w", err)
 	}
 
-	bot := &Bot{session: dg}
+	bot := &Bot{session: dg,
+		publisher: publisher}
 
 	// Registering the message handler callback from handlers.go
 	bot.session.AddHandler(bot.handleMessageCreate)
