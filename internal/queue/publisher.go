@@ -43,10 +43,10 @@ func NewRabbitMQClient(ctx context.Context, amqpURL string) (*Publisher, error) 
 }
 
 func (pub *Publisher) PublishVideoJob(ctx context.Context, job VideoJob) error {
-	// TODO: Marshal the VideoJob into a JSON to make it AMQP compatible, then submit to queue
+	// TODO: Marshal the VideoJob into a JSON to make it AMQP compatible, then submit to RMQ
 	videoJobJson, err := json.Marshal(job)
 	if err != nil {
-		return fmt.Errorf("failed to marshal VideoJob struct into JSON payload")
+		return fmt.Errorf("failed to marshal VideoJob struct into JSON payload: %w", err)
 	}
 
 	queueMessage := rmq.NewMessage(videoJobJson)
@@ -59,10 +59,14 @@ func (pub *Publisher) PublishVideoJob(ctx context.Context, job VideoJob) error {
 	switch publishResult.Outcome.(type) {
 	case *rmq.StateAccepted:
 		log.Println("[Publisher] AMQP job published successfully")
+		return nil
 	case *rmq.StateRejected:
-		log.Println("[Publisher] AMQP job published rejected")
+		return fmt.Errorf("publish attempt failed: %w", publishResult.MessageRejectedError)
 	case *rmq.StateReleased:
-		log.Println("[Publisher] AMQP job published successfully")
+		// consider retrying here?
+		log.Println("[Publisher] AMQP job state released, retrying")
+	default:
+		return err
 	}
 
 	return nil

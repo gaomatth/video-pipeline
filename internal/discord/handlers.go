@@ -49,9 +49,10 @@ func (b *Bot) handleMessageCreate(s *discordgo.Session, m *discordgo.MessageCrea
 				log.Printf("[Gateway] Failed to publish job: %v", err)
 				_, _ = s.ChannelMessageSend(m.ChannelID, "❌ Failed to queue video for processing.")
 				continue
+			} else {
+				_, _ = s.ChannelMessageSend(m.ChannelID, "✅ Video successfully queued for transcoding!")
 			}
 
-			_, _ = s.ChannelMessageSend(m.ChannelID, "✅ Video successfully queued for transcoding!")
 		}
 	}
 

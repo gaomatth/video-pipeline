@@ -28,7 +28,7 @@ func NewBot(token string, publisher *queue.Publisher) (*Bot, error) {
 	bot.session.AddHandler(bot.handleMessageCreate)
 
 	// Instruct the session to only stream message events (limits network overhead)
-	bot.session.Identify.Intents = discordgo.IntentsGuildMessages | discordgo.IntentsDirectMessages
+	bot.session.Identify.Intents = discordgo.IntentsGuildMessages | discordgo.IntentsDirectMessages | discordgo.IntentsMessageContent
 
 	return bot, nil
 }
