@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   rabbitmq:
-    image: rabbitmq:3-management
+    image: rabbitmq:4-management
     ports:
       - "5672:5672"   # RabbitMQ AMQP protocol port
       - "15672:15672" # Management Web UI dashboard

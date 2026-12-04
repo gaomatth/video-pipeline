@@ -12,6 +12,9 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
+const retryLimit = 2
+const timeLimit = 10
+
 func (b *Bot) handleMessageCreate(s *discordgo.Session, m *discordgo.MessageCreate) {
 
 	// ignore messages sent by bots
@@ -40,17 +43,18 @@ func (b *Bot) queueAttachment(s *discordgo.Session, m *discordgo.MessageCreate, 
 			JobRequestedAt: time.Now().UTC(),
 		}
 
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), timeLimit*time.Second)
 		defer cancel()
 
-		err := b.publisher.PublishVideoJob(ctx, job)
-
-		if err != nil {
-			log.Printf("[Gateway] Failed to publish job: %v", err)
-			_, _ = s.ChannelMessageSend(m.ChannelID, "❌ Failed to queue video for processing.")
-		} else {
-			_, _ = s.ChannelMessageSend(m.ChannelID, "✅ Video successfully queued for transcoding!")
+		for range retryLimit {
+			err := b.publisher.PublishVideoJob(ctx, job)
+			if err != nil {
+				log.Printf("[Gateway] Failed to publish job: %v", err)
+			} else {
+				_, _ = s.ChannelMessageSend(m.ChannelID, "✅ Video successfully queued for transcoding!")
+				return
+			}
 		}
-
+		_, _ = s.ChannelMessageSend(m.ChannelID, "❌ Failed to queue video for processing. Check file to verify")
 	}
 }
