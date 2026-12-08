@@ -12,6 +12,8 @@ import (
 	"video-pipeline/internal/queue"
 )
 
+const retryLimitStartup = 2
+
 func main() {
 	// 1. Structural Config Checks
 	token := os.Getenv("DISCORD_TOKEN")
@@ -29,9 +31,11 @@ func main() {
 	defer startupCancel()
 	// 2. Initialize Infrastructure Layer First
 	// This ensures our RabbitMQ queues are established before events happen
+	for range retryLimitStartup {
+	}
 	rabbitClient, err := queue.NewRabbitMQClient(startupCtx, rabbitURL)
 	if err != nil {
-		log.Printf("Failed to initialize RabbitMQ connection client: %v", err)
+		log.Fatalf("Failed to initialize RabbitMQ connection client: %v", err)
 	}
 
 	defer func() {

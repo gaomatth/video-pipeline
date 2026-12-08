@@ -61,12 +61,10 @@ func (pub *Publisher) PublishVideoJob(ctx context.Context, job VideoJob) error {
 		log.Println("[Publisher] AMQP job published successfully")
 		return nil
 	case *rmq.StateRejected:
-		return fmt.Errorf("publish attempt failed: %w", publishResult.MessageRejectedError)
+		return fmt.Errorf("publish attempt failed: %w, retrying", publishResult.MessageRejectedError)
 	case *rmq.StateReleased:
 		// consider retrying here?
-		log.Println("[Publisher] AMQP job state released, retrying")
-	default:
-		return err
+		return fmt.Errorf("publish attempt released, retrying")
 	}
 
 	return nil
