@@ -12,12 +12,8 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
-<<<<<<< HEAD
-const timeout = time.Second * 10
-=======
 const retryLimit = 2
 const timeLimit = 10
->>>>>>> 1ac47f3b4c025ef2214c77ee6ca135c2562ddbeb
 
 func (b *Bot) handleMessageCreate(s *discordgo.Session, m *discordgo.MessageCreate) {
 
@@ -47,11 +43,7 @@ func (b *Bot) queueAttachment(s *discordgo.Session, m *discordgo.MessageCreate, 
 			JobRequestedAt: time.Now().UTC(),
 		}
 
-<<<<<<< HEAD
-		ctx, cancel := context.WithTimeout(context.Background(), timeout)
-=======
 		ctx, cancel := context.WithTimeout(context.Background(), timeLimit*time.Second)
->>>>>>> 1ac47f3b4c025ef2214c77ee6ca135c2562ddbeb
 		defer cancel()
 
 		for range retryLimit {
