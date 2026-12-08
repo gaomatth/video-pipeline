@@ -27,17 +27,22 @@ func main() {
 	}
 
 	log.Println("Initializing distributed pipeline components...")
-	startupCtx, startupCancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer startupCancel()
+
+	var err error
+	var rabbitClient *queue.Publisher
 	// 2. Initialize Infrastructure Layer First
 	// This ensures our RabbitMQ queues are established before events happen
 	for range retryLimitStartup {
+		rabbitClient, err = attemptRabbitClientStartup(rabbitURL)
+		if err != nil {
+			log.Printf("Error initializing rabbit client: %v. Retrying.", err)
+		} else {
+			break
+		}
 	}
-	rabbitClient, err := queue.NewRabbitMQClient(startupCtx, rabbitURL)
 	if err != nil {
-		log.Fatalf("Failed to initialize RabbitMQ connection client: %v", err)
+		log.Fatalf("Failed to initialize RabbitMQ connection client: %v. Shutting down.", err)
 	}
-
 	defer func() {
 		closeCtx, closeCancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer closeCancel()
@@ -51,7 +56,7 @@ func main() {
 	// We inject the running rabbitClient straight into the bot configuration constructor
 	bot, err := discord.NewBot(token, rabbitClient)
 	if err != nil {
-		log.Fatalf("Failed to initialize Discord bot controller: %v", err)
+		log.Fatalf("Failed to initialize Discord bot controller: %v. Shutting down.", err)
 	}
 
 	// 4. Connect Outbound to Discord WebSockets
@@ -73,4 +78,11 @@ func main() {
 	<-stopSignal
 
 	log.Println("Gracefully terminating API Ingestion Gateway node...")
+}
+
+func attemptRabbitClientStartup(rabbitURL string) (*queue.Publisher, error) {
+	startupCtx, startupCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer startupCancel()
+	rabbitClient, err := queue.NewRabbitMQClient(startupCtx, rabbitURL)
+	return rabbitClient, err
 }
