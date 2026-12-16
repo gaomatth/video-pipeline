@@ -67,7 +67,7 @@ func (pub *Publisher) PublishVideoJob(ctx context.Context, job VideoJob) error {
 		return fmt.Errorf("publish attempt released, retrying")
 	}
 
-	return nil
+	return fmt.Errorf("Unable to resolve publishresult.outcome type")
 }
 
 func (pub *Publisher) Close(ctx context.Context) error {

@@ -32,10 +32,10 @@ func main() {
 	var rabbitClient *queue.Publisher
 	// 2. Initialize Infrastructure Layer First
 	// This ensures our RabbitMQ queues are established before events happen
-	for range retryLimitStartup {
+	for i := range retryLimitStartup {
 		rabbitClient, err = attemptRabbitClientStartup(rabbitURL)
 		if err != nil {
-			log.Printf("Error initializing rabbit client: %v. Retrying.", err)
+			log.Printf("Error initializing rabbit client: %v. Retrying attempt %d / %d", err, i+1, retryLimitStartup)
 		} else {
 			break
 		}
