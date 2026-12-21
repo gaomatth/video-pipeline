@@ -1,4 +1,4 @@
-package internal
+package retry
 
 import (
 	"context"
@@ -20,7 +20,11 @@ func Do(ctx context.Context, p Policy, op func(context.Context) error) error {
 	for attempt := 1; attempt <= attempts; attempt++ {
 		var attemptCtx context.Context
 		var cancel context.CancelFunc
-		currentDelay *= 2 ^ (attempt - 1)
+
+		if p.MaxDelay > 0 {
+			// shift bits such that we get InitialDelay * 2 ^ (attempt - 1)
+			currentDelay = min(p.InitialDelay<<(attempt-1), p.MaxDelay)
+		}
 
 		if timeout > 0 {
 			attemptCtx, cancel = context.WithTimeout(ctx, timeout)
@@ -42,7 +46,7 @@ func Do(ctx context.Context, p Policy, op func(context.Context) error) error {
 		select {
 		case <-ctx.Done():
 			return ctx.Err() // caller gave up or the deadline passed
-		case <-time.After(p.InitialDelay):
+		case <-time.After(currentDelay):
 			// waited long enough, loop again
 		}
 
