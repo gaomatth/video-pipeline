@@ -3,13 +3,12 @@ package retry
 import (
 	"context"
 	"fmt"
+	"math/rand/v2"
 	"time"
 )
 
 func Do(ctx context.Context, p Policy, op func(context.Context) error) error {
 	attempts := p.MaxAttempts
-	timeout := p.AttemptTimeout
-	currentDelay := p.InitialDelay
 
 	// policy default settings
 	if p.MaxAttempts <= 0 {
@@ -20,14 +19,16 @@ func Do(ctx context.Context, p Policy, op func(context.Context) error) error {
 	for attempt := 1; attempt <= attempts; attempt++ {
 		var attemptCtx context.Context
 		var cancel context.CancelFunc
+		var currentDelay time.Duration
 
+		// InitialDelay * 2^(attempt-1); a shift avoids float math
+		currentDelay = p.InitialDelay << (attempt - 1)
 		if p.MaxDelay > 0 {
-			// shift bits such that we get InitialDelay * 2 ^ (attempt - 1)
-			currentDelay = min(p.InitialDelay<<(attempt-1), p.MaxDelay)
+			currentDelay = min(currentDelay, p.MaxDelay)
 		}
 
-		if timeout > 0 {
-			attemptCtx, cancel = context.WithTimeout(ctx, timeout)
+		if p.AttemptTimeout > 0 {
+			attemptCtx, cancel = context.WithTimeout(ctx, p.AttemptTimeout)
 		} else {
 			attemptCtx, cancel = ctx, func() {}
 		}
@@ -42,6 +43,9 @@ func Do(ctx context.Context, p Policy, op func(context.Context) error) error {
 		if attempt == attempts {
 			break
 		}
+
+		d := 1
+		time.After(time.Duration(rand.Int64N(int64(d)))) // math/rand/v2: random in [0, d)
 
 		select {
 		case <-ctx.Done():

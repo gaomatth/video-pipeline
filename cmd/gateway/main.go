@@ -10,6 +10,7 @@ import (
 
 	"video-pipeline/internal/discord"
 	"video-pipeline/internal/queue"
+	"video-pipeline/internal/retry"
 )
 
 const retryLimitStartup = 2
@@ -43,6 +44,11 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to initialize RabbitMQ connection client: %v. Shutting down.", err)
 	}
+
+	startupCtx, startupCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer startupCancel()
+	err := retry.Do(startupCtx)
+
 	defer func() {
 		closeCtx, closeCancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer closeCancel()
