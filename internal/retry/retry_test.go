@@ -22,8 +22,8 @@ func TestDo(t *testing.T) {
 		{name: "succeeds first try", policy: Policy{MaxAttempts: 3, InitialDelay: time.Second}, wantCalls: 1},
 		{name: "succeeds on third try", policy: Policy{MaxAttempts: 3, InitialDelay: time.Nanosecond}, wantCalls: 3, wantElapsed: 3, failures: 2},
 		{name: "gives up after MaxAttempts", policy: Policy{MaxAttempts: 1, InitialDelay: time.Second}, wantCalls: 1, failures: 1, wantErr: true},
-		{name: "MaxDelay capping wait", policy: Policy{MaxAttempts: 3, MaxDelay: time.Second, InitialDelay: time.Second * 2}, wantElapsed: time.Second, failures: 1},
-		{name: "MaxAttempts 0 = 1", policy: Policy{MaxAttempts: 0, InitialDelay: time.Second}, wantCalls: 1},
+		{name: "MaxDelay capping wait", policy: Policy{MaxAttempts: 2, MaxDelay: time.Second, InitialDelay: time.Second * 2}, wantElapsed: time.Second, wantCalls: 2, failures: 2, wantErr: true},
+		{name: "MaxAttempts 0 = 1", policy: Policy{MaxAttempts: 0, InitialDelay: time.Second}, wantCalls: 1, wantErr: true, failures: 1},
 	}
 
 	for _, tt := range tests {
