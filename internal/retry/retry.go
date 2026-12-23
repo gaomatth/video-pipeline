@@ -59,7 +59,6 @@ func Do(ctx context.Context, p Policy, op func(context.Context) error) error {
 	return fmt.Errorf("failed after %d attempts: %w", attempts, err)
 }
 
-// retry policy
 type Policy struct {
 	MaxAttempts    int
 	AttemptTimeout time.Duration
